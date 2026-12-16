@@ -298,12 +298,17 @@
         .contact-form { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 40px; }
         .form-group { margin-bottom: 20px; }
         .form-group label { display: block; font-size: 0.9rem; font-weight: 500; margin-bottom: 8px; }
-        .form-group input, .form-group textarea {
+        .form-group input, .form-group textarea, .form-group select {
             width: 100%; padding: 14px 16px; background: var(--bg-primary); border: 1px solid var(--border);
             border-radius: 8px; color: var(--text-primary); font-family: inherit; font-size: 1rem; transition: border-color 0.2s;
         }
-        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
         .form-group textarea { resize: vertical; min-height: 120px; }
+        .form-group select {
+            appearance: none; -webkit-appearance: none; -moz-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239ca3af' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 16px center; padding-right: 44px; cursor: pointer;
+        }
 
         /* Footer */
         footer { padding: 48px 0; border-top: 1px solid var(--border); }
@@ -863,6 +868,33 @@
                         <input type="email" id="email" name="email" placeholder="your@email.com" required>
                     </div>
                     <div class="form-group">
+                        <label for="reason">What's this about?</label>
+                        <select id="reason" name="reason" required>
+                            <option value="" selected>Select a topic...</option>
+                            <option value="General inquiry">General inquiry</option>
+                            <option value="Partnership / investment">Partnership / investment</option>
+                            <optgroup label="Live products">
+                                <option value="ProofPix">ProofPix</option>
+                                <option value="LeadBridge">LeadBridge</option>
+                                <option value="Service Flow">Service Flow</option>
+                                <option value="HireFunnel">HireFunnel</option>
+                                <option value="Sigcore">Sigcore</option>
+                                <option value="TelePorter">TelePorter</option>
+                                <option value="My Stamp Maker">My Stamp Maker</option>
+                                <option value="Post-to">Post-to</option>
+                            </optgroup>
+                            <optgroup label="In development">
+                                <option value="BehavioralIQ">BehavioralIQ</option>
+                                <option value="Callio">Callio</option>
+                                <option value="TracePoint">TracePoint</option>
+                                <option value="Trusted Services Association">Trusted Services Association</option>
+                                <option value="CheckCapture">CheckCapture</option>
+                                <option value="MockCustomer">MockCustomer</option>
+                            </optgroup>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
                         <label for="message">Message</label>
                         <textarea id="message" name="message" placeholder="Tell us about your project..." required></textarea>
                     </div>
@@ -922,13 +954,14 @@
             const form = document.getElementById('contactForm');
 
             const honeypot = document.getElementById('website').value;
+            const reasonValue = document.getElementById('reason').value;
             const messageValue = document.getElementById('message').value;
             const dwellMs = Date.now() - pageLoadTime;
             const hasLetter = /[A-Za-zÀ-ɏЀ-ӿ]/.test(messageValue);
 
-            // Spam filter: honeypot filled, submitted too fast, or message has no letters.
+            // Spam filter: honeypot filled, submitted too fast, topic left blank, or message has no letters.
             // Fake success so bots think it worked but never call emailjs.send.
-            if (honeypot || dwellMs < 3000 || !hasLetter) {
+            if (honeypot || dwellMs < 3000 || !reasonValue || !hasLetter) {
                 btn.disabled = true;
                 btn.innerHTML = 'Message Sent!';
                 btn.style.background = '#22c55e';
@@ -948,11 +981,13 @@
             btn.innerHTML = 'Sending...';
             status.style.display = 'none';
 
-            // Get form data
+            // Get form data. `reason` is passed as its own param (template may reference it)
+            // AND prepended to the message so the email body always shows the topic.
             const templateParams = {
                 name: document.getElementById('name').value,
                 email: document.getElementById('email').value,
-                message: messageValue
+                reason: reasonValue,
+                message: 'Topic: ' + reasonValue + '\n\n' + messageValue
             };
 
             // Send email using EmailJS
