@@ -404,6 +404,10 @@
                 <p>Tell us which role interests you and a bit about your background.</p>
             </div>
             <form id="applyForm" onsubmit="submitApply(event)" novalidate>
+                <div class="form-group" aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">
+                    <label for="apply-website">Website</label>
+                    <input type="text" id="apply-website" name="website" tabindex="-1" autocomplete="off">
+                </div>
                 <div class="form-group">
                     <label for="apply-role">Role <span class="required">*</span></label>
                     <select id="apply-role" name="role" required>
@@ -451,6 +455,10 @@
                 <p>If you're interested in Geos but don't fit either description exactly, send a note and tell us how you'd like to contribute.</p>
             </div>
             <form id="contactForm" onsubmit="submitContact(event)" novalidate>
+                <div class="form-group" aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">
+                    <label for="contact-website">Website</label>
+                    <input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off">
+                </div>
                 <div class="form-group">
                     <label for="contact-name">Name <span class="required">*</span></label>
                     <input type="text" id="contact-name" name="name" placeholder="Your name" required>
@@ -496,6 +504,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script>
         emailjs.init('RrCIuTQfiMgOC8e9N');
+
+        // Spam filter: page-load timestamp (used with a minimum dwell check)
+        var pageLoadTime = Date.now();
 
         function toggleMenu() { document.getElementById('navLinks').classList.toggle('active'); }
 
@@ -547,6 +558,22 @@
             el.innerHTML = html;
         }
 
+        // Spam filter: honeypot filled, submitted too fast (<3s), or body has no letters.
+        // On fail we fake success so bots think it worked but emailjs.send is never called.
+        function spamFakeSuccess(btn, status, form, successBtnLabel, resetBtnLabel, successMsg) {
+            btn.disabled = true;
+            btn.innerHTML = successBtnLabel;
+            btn.style.background = '#22c55e';
+            setStatus(status, 'success', successMsg);
+            form.reset();
+            setTimeout(function() {
+                btn.disabled = false;
+                btn.innerHTML = resetBtnLabel;
+                btn.style.background = '';
+            }, 4000);
+        }
+        function hasLetters(s) { return /[A-Za-zÀ-ɏЀ-ӿ]/.test(s || ''); }
+
         function submitApply(event) {
             event.preventDefault();
             const btn = document.getElementById('applyBtn');
@@ -561,6 +588,14 @@
             const phone = document.getElementById('apply-phone').value;
             const experience = document.getElementById('apply-experience').value;
             const languages = document.getElementById('apply-languages').value;
+            const honeypot = document.getElementById('apply-website').value;
+            const dwellMs = Date.now() - pageLoadTime;
+
+            if (honeypot || dwellMs < 3000 || !hasLetters(experience)) {
+                spamFakeSuccess(btn, status, form, 'Application Sent!', 'Submit Application',
+                    '✓ Thanks — we received your application and will be in touch.');
+                return;
+            }
 
             const message =
                 'APPLICATION — ' + role + '\n\n' +
@@ -605,6 +640,14 @@
                 email: document.getElementById('contact-email').value,
                 message: document.getElementById('contact-message').value
             };
+            const honeypot = document.getElementById('contact-website').value;
+            const dwellMs = Date.now() - pageLoadTime;
+
+            if (honeypot || dwellMs < 3000 || !hasLetters(params.message)) {
+                spamFakeSuccess(btn, status, form, 'Message Sent!', 'Send Message',
+                    '✓ Thanks for reaching out — we\'ll get back to you soon.');
+                return;
+            }
 
             btn.disabled = true;
             btn.innerHTML = 'Sending...';

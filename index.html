@@ -850,6 +850,10 @@
                     </div>
                 </div>
                 <form class="contact-form" id="contactForm" onsubmit="sendEmail(event)">
+                    <div class="form-group" aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">
+                        <label for="website">Website</label>
+                        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
                     <div class="form-group">
                         <label for="name">Name</label>
                         <input type="text" id="name" name="name" placeholder="Your name" required>
@@ -896,7 +900,10 @@
     <script>
         // Initialize EmailJS
         emailjs.init('RrCIuTQfiMgOC8e9N');
-        
+
+        // Spam filter: page-load timestamp (used with a minimum dwell check)
+        var pageLoadTime = Date.now();
+
         function toggleMenu() { document.getElementById('navLinks').classList.toggle('active'); }
         
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
@@ -909,23 +916,45 @@
         
         function sendEmail(event) {
             event.preventDefault();
-            
+
             const btn = document.getElementById('submitBtn');
             const status = document.getElementById('formStatus');
             const form = document.getElementById('contactForm');
-            
+
+            const honeypot = document.getElementById('website').value;
+            const messageValue = document.getElementById('message').value;
+            const dwellMs = Date.now() - pageLoadTime;
+            const hasLetter = /[A-Za-zÀ-ɏЀ-ӿ]/.test(messageValue);
+
+            // Spam filter: honeypot filled, submitted too fast, or message has no letters.
+            // Fake success so bots think it worked but never call emailjs.send.
+            if (honeypot || dwellMs < 3000 || !hasLetter) {
+                btn.disabled = true;
+                btn.innerHTML = 'Message Sent!';
+                btn.style.background = '#22c55e';
+                status.innerHTML = '<span style="color:#22c55e">✓ Thank you! We\'ll get back to you soon.</span>';
+                status.style.display = 'block';
+                form.reset();
+                setTimeout(function() {
+                    btn.disabled = false;
+                    btn.innerHTML = 'Send Message';
+                    btn.style.background = '';
+                }, 3000);
+                return;
+            }
+
             // Disable button and show loading
             btn.disabled = true;
             btn.innerHTML = 'Sending...';
             status.style.display = 'none';
-            
+
             // Get form data
             const templateParams = {
                 name: document.getElementById('name').value,
                 email: document.getElementById('email').value,
-                message: document.getElementById('message').value
+                message: messageValue
             };
-            
+
             // Send email using EmailJS
             emailjs.send('service_3krrjqe', 'template_ytpnidr', templateParams)
                 .then(function(response) {
