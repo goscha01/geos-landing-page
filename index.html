@@ -981,13 +981,12 @@
             btn.innerHTML = 'Sending...';
             status.style.display = 'none';
 
-            // Get form data. `reason` is passed as its own param (template may reference it)
-            // AND prepended to the message so the email body always shows the topic.
+            // Get form data. Topic travels as its own `reason` param; template renders it.
             const templateParams = {
                 name: document.getElementById('name').value,
                 email: document.getElementById('email').value,
                 reason: reasonValue,
-                message: 'Topic: ' + reasonValue + '\n\n' + messageValue
+                message: messageValue
             };
 
             // Send email using EmailJS
